@@ -8,6 +8,8 @@ and this project adheres to
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-04
+
 ### Changed
 
 - Generated core rebuilt from the control plane's API spec 0.4.1 (was 0.3.0). No request, model or behaviour change: the spec now documents every `/api/v0/` error as the `{"error": {...}}` envelope, which the client already parsed.
@@ -44,7 +46,8 @@ and this project adheres to
 - Emit one audit event or a batch, with generated idempotency keys and retries.
 - List audit events with filters and cursor pagination, and iterate across pages.
 
-[Unreleased]: https://github.com/jamescarr/santati-sdks/compare/rust-v0.3.0...HEAD
+[Unreleased]: https://github.com/jamescarr/santati-sdks/compare/rust-v0.4.0...HEAD
+[0.4.0]: https://github.com/jamescarr/santati-sdks/compare/rust-v0.3.0...rust-v0.4.0
 [0.3.0]: https://github.com/jamescarr/santati-sdks/compare/rust-v0.2.0...rust-v0.3.0
 [0.2.0]: https://github.com/jamescarr/santati-sdks/compare/rust-v0.1.0...rust-v0.2.0
 [0.1.0]: https://github.com/jamescarr/santati-sdks/releases/tag/rust-v0.1.0

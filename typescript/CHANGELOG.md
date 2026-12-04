@@ -6,6 +6,8 @@ All notable changes to `@santati/node` are documented here. Format follows
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-04
+
 ### Changed
 
 - npm metadata: added search `keywords` and a docs `homepage` to `package.json`, so npm search can find `@santati/node` and the package page links to the SDK docs.
@@ -40,7 +42,8 @@ All notable changes to `@santati/node` are documented here. Format follows
 - Emit one audit event or a batch, with generated idempotency keys and retries.
 - List audit events with filters and cursor pagination, and iterate across pages.
 
-[Unreleased]: https://github.com/jamescarr/santati-sdks/compare/typescript-v0.3.0...HEAD
+[Unreleased]: https://github.com/jamescarr/santati-sdks/compare/typescript-v0.4.0...HEAD
+[0.4.0]: https://github.com/jamescarr/santati-sdks/compare/typescript-v0.3.0...typescript-v0.4.0
 [0.3.0]: https://github.com/jamescarr/santati-sdks/compare/typescript-v0.2.0...typescript-v0.3.0
 [0.2.0]: https://github.com/jamescarr/santati-sdks/compare/typescript-v0.1.0...typescript-v0.2.0
 [0.1.0]: https://github.com/jamescarr/santati-sdks/releases/tag/typescript-v0.1.0

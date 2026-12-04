@@ -6,6 +6,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-04
+
 ### Changed
 
 - Generated core rebuilt from the control plane's API spec 0.4.1 (was 0.3.0). No request, model or behaviour change: the spec now documents every `/api/v0/` error as the `{"error": {...}}` envelope, which the client already parsed.
@@ -39,7 +41,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Emit one audit event or a batch, with generated idempotency keys and retries.
 - List audit events with filters and cursor pagination, and iterate across pages.
 
-[Unreleased]: https://github.com/jamescarr/santati-sdks/compare/ruby-v0.3.0...HEAD
+[Unreleased]: https://github.com/jamescarr/santati-sdks/compare/ruby-v0.4.0...HEAD
+[0.4.0]: https://github.com/jamescarr/santati-sdks/compare/ruby-v0.3.0...ruby-v0.4.0
 [0.3.0]: https://github.com/jamescarr/santati-sdks/compare/ruby-v0.2.0...ruby-v0.3.0
 [0.2.0]: https://github.com/jamescarr/santati-sdks/compare/ruby-v0.1.0...ruby-v0.2.0
 [0.1.0]: https://github.com/jamescarr/santati-sdks/releases/tag/ruby-v0.1.0
