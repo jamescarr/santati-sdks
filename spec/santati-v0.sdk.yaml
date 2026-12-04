@@ -1,12 +1,11 @@
 openapi: 3.0.3
 info:
   title: Santati
-  version: 0.3.0
-  description: 'Santati''s HTTP API. Operations under `/api/v0/` take a team API key in `Authorization: Api-Key <key>`; a
-    missing, invalid or under-scoped key is answered with `403`, never `401`. Errors on `/api/v0/` use one of three bodies:
-    `ErrorDetail` (`{"detail": ...}`), `FieldErrors` (messages keyed by request field) or `ErrorEnvelope` (`{"error": {"code",
-    "message", "field"}}`, returned by event ingestion and log stream quota checks). Lists on `/api/v0/` are cursor-paginated:
-    follow `next` until it is `null`.'
+  version: 0.4.1
+  description: 'Santati''s HTTP API. Operations under `/api/v0/` take a team API key in `Authorization: Api-Key <key>` (or
+    `Authorization: Bearer <key>`); a missing, invalid or under-scoped key is answered with `403`, never `401`. Every error
+    response uses one body, `ErrorEnvelope`: `{"error": {"code", "message", "field", "fields"}}`; branch on `code`. Lists
+    on `/api/v0/` are cursor-paginated: follow `next` until it is `null`.'
 paths:
   /api/v0/event-definitions/:
     get:
@@ -1434,7 +1433,7 @@ paths:
                       actor:
                         type: user
                         id: usr_123
-                        name: Dana Ortiz
+                        name: Valentine Michael Smith
                         metadata: {}
                       targets:
                       - type: invoice
@@ -1501,7 +1500,7 @@ paths:
                   actor:
                     type: user
                     id: usr_123
-                    name: Dana Ortiz
+                    name: Valentine Michael Smith
                     metadata: {}
                   targets:
                   - type: invoice
@@ -1530,7 +1529,7 @@ paths:
                     actor:
                       type: user
                       id: usr_123
-                      name: Dana Ortiz
+                      name: Valentine Michael Smith
                       metadata: {}
                     targets:
                     - type: invoice
@@ -1552,7 +1551,7 @@ paths:
                     actor:
                       type: user
                       id: usr_123
-                      name: Dana Ortiz
+                      name: Valentine Michael Smith
                       metadata: {}
                     targets:
                     - type: invoice
@@ -1588,7 +1587,7 @@ paths:
                     actor:
                       type: user
                       id: usr_123
-                      name: Dana Ortiz
+                      name: Valentine Michael Smith
                       metadata: {}
                     targets:
                     - type: invoice
@@ -1629,7 +1628,7 @@ paths:
                     actor:
                       type: user
                       id: usr_123
-                      name: Dana Ortiz
+                      name: Valentine Michael Smith
                       metadata: {}
                     targets:
                     - type: invoice
@@ -1707,7 +1706,7 @@ paths:
               schema:
                 type: integer
               description: Whole seconds to wait before retrying, sent on every 429.
-          description: This team is over its request rate or its monthly event quota.
+          description: This team is over its request rate or its daily event limit.
   /api/v0/standard-events/:
     get:
       operationId: standard_events_list
@@ -1934,7 +1933,7 @@ components:
       - trail
     ErrorBody:
       type: object
-      description: One rejection, in the shape contracts §7 reserves for event ingestion.
+      description: One rejection, in the shape contracts §7 reserves.
       required:
       - code
       - message
@@ -1944,7 +1943,10 @@ components:
           type: string
           description: 'Reserved failure code, one of: `invalid_envelope`, `unknown_field`, `invalid_actor_type`, `metadata_limit_exceeded`,
             `too_many_targets`, `unknown_action`, `schema_validation_failed`, `unknown_organization`, `quota_exceeded`, `rate_limited`,
-            `trail_not_allowed`, `payload_too_large`. New codes are additive.'
+            `trail_not_allowed`, `payload_too_large`, `invalid`, `parse_error`, `not_authenticated`, `authentication_failed`,
+            `permission_denied`, `not_found`, `method_not_allowed`, `not_acceptable`, `unsupported_media_type`, `throttled`,
+            `conflict`, `precondition_failed`, `trail_conflict`, `trail_unavailable`, `export_not_ready`, `export_expired`,
+            `delivery_unavailable`. New codes are additive.'
         message:
           type: string
           description: Human-readable explanation of this particular failure.
@@ -1965,7 +1967,7 @@ components:
       properties:
         type:
           type: string
-          description: 'Actor kind: user, system, agent or anonymous. The relay path stores whatever Ankusa relayed.'
+          description: 'Actor kind: user, system, agent or anonymous. Relayed events keep the kind they arrived with.'
         id:
           type: string
           description: The actor's id in the producer's own namespace; required unless `type` is anonymous.
@@ -1993,7 +1995,7 @@ components:
       properties:
         type:
           type: string
-          description: 'Actor kind: user, system, agent or anonymous. The relay path stores whatever Ankusa relayed.'
+          description: 'Actor kind: user, system, agent or anonymous. Relayed events keep the kind they arrived with.'
         id:
           type: string
           description: The actor's id in the producer's own namespace; required unless `type` is anonymous.
@@ -2549,12 +2551,12 @@ components:
       type: apiKey
       in: header
       name: Authorization
-      description: '`Authorization: Api-Key <key>`. `/api/v0/` operations take a team API key; `/teams/` and `/a/{team_slug}/`
-        operations take a user API key.'
+      description: '`Authorization: Api-Key <key>`, or `Authorization: Bearer <key>` for `/api/v0/`. `/api/v0/` operations
+        take a team API key; `/teams/` and `/a/{team_slug}/` operations take a user API key.'
 servers:
 - url: https://api.santati.io
   description: Production
-- url: http://localhost:8000
+- url: http://localhost:4200
   description: Local development
 tags:
 - name: audit-events
