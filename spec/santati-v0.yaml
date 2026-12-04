@@ -1,14 +1,13 @@
 openapi: 3.0.3
 info:
   title: Santati
-  version: 0.3.0
+  version: 0.4.1
   description: 'Santati''s HTTP API. Operations under `/api/v0/` take a team API key
-    in `Authorization: Api-Key <key>`; a missing, invalid or under-scoped key is answered
-    with `403`, never `401`. Errors on `/api/v0/` use one of three bodies: `ErrorDetail`
-    (`{"detail": ...}`), `FieldErrors` (messages keyed by request field) or `ErrorEnvelope`
-    (`{"error": {"code", "message", "field"}}`, returned by event ingestion and log
-    stream quota checks). Lists on `/api/v0/` are cursor-paginated: follow `next`
-    until it is `null`.'
+    in `Authorization: Api-Key <key>` (or `Authorization: Bearer <key>`); a missing,
+    invalid or under-scoped key is answered with `403`, never `401`. Every error response
+    uses one body, `ErrorEnvelope`: `{"error": {"code", "message", "field", "fields"}}`;
+    branch on `code`. Lists on `/api/v0/` are cursor-paginated: follow `next` until
+    it is `null`.'
 paths:
   /api/v0/event-definitions/:
     get:
@@ -59,21 +58,29 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorDetail'
+                $ref: '#/components/schemas/ErrorEnvelope'
               examples:
                 Forbidden:
                   value:
-                    detail: You do not have permission to perform this action.
+                    error:
+                      code: permission_denied
+                      message: You do not have permission to perform this action.
+                      field: null
+                      fields: {}
           description: Missing, invalid or under-scoped API key.
         '404':
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorDetail'
+                $ref: '#/components/schemas/ErrorEnvelope'
               examples:
                 InvalidCursor:
                   value:
-                    detail: Invalid cursor
+                    error:
+                      code: not_found
+                      message: Invalid cursor
+                      field: null
+                      fields: {}
                   summary: Invalid cursor
           description: The cursor is not one this endpoint issued.
     post:
@@ -130,19 +137,26 @@ paths:
           content:
             application/json:
               schema:
-                oneOf:
-                - $ref: '#/components/schemas/FieldErrors'
-                - $ref: '#/components/schemas/ErrorDetail'
+                $ref: '#/components/schemas/ErrorEnvelope'
               examples:
                 ActionAlreadyDefined:
                   value:
-                    action:
-                    - That action is already defined.
+                    error:
+                      code: invalid
+                      message: That action is already defined.
+                      field: action
+                      fields:
+                        action:
+                        - That action is already defined.
                   summary: Action already defined
                 MalformedJSON:
                   value:
-                    detail: 'JSON parse error - Expecting value: line 1 column 1 (char
-                      0)'
+                    error:
+                      code: parse_error
+                      message: 'JSON parse error - Expecting value: line 1 column
+                        1 (char 0)'
+                      field: null
+                      fields: {}
                   summary: Malformed JSON
           description: 'The definition was refused: the action is malformed, reserved
             or already defined, a target type is malformed, or the body is not JSON.'
@@ -150,11 +164,15 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorDetail'
+                $ref: '#/components/schemas/ErrorEnvelope'
               examples:
                 Forbidden:
                   value:
-                    detail: You do not have permission to perform this action.
+                    error:
+                      code: permission_denied
+                      message: You do not have permission to perform this action.
+                      field: null
+                      fields: {}
           description: Missing, invalid or under-scoped API key.
   /api/v0/event-definitions/{action}/:
     get:
@@ -195,21 +213,29 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorDetail'
+                $ref: '#/components/schemas/ErrorEnvelope'
               examples:
                 Forbidden:
                   value:
-                    detail: You do not have permission to perform this action.
+                    error:
+                      code: permission_denied
+                      message: You do not have permission to perform this action.
+                      field: null
+                      fields: {}
           description: Missing, invalid or under-scoped API key.
         '404':
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorDetail'
+                $ref: '#/components/schemas/ErrorEnvelope'
               examples:
                 NotFound:
                   value:
-                    detail: No EventDefinition matches the given query.
+                    error:
+                      code: not_found
+                      message: No EventDefinition matches the given query.
+                      field: null
+                      fields: {}
                   summary: Not found
           description: No EventDefinition has that id, or it belongs to another team.
     patch:
@@ -268,19 +294,26 @@ paths:
           content:
             application/json:
               schema:
-                oneOf:
-                - $ref: '#/components/schemas/FieldErrors'
-                - $ref: '#/components/schemas/ErrorDetail'
+                $ref: '#/components/schemas/ErrorEnvelope'
               examples:
                 ActionAlreadyDefined:
                   value:
-                    action:
-                    - That action is already defined.
+                    error:
+                      code: invalid
+                      message: That action is already defined.
+                      field: action
+                      fields:
+                        action:
+                        - That action is already defined.
                   summary: Action already defined
                 MalformedJSON:
                   value:
-                    detail: 'JSON parse error - Expecting value: line 1 column 1 (char
-                      0)'
+                    error:
+                      code: parse_error
+                      message: 'JSON parse error - Expecting value: line 1 column
+                        1 (char 0)'
+                      field: null
+                      fields: {}
                   summary: Malformed JSON
           description: 'The definition was refused: the action is malformed, reserved
             or already defined, a target type is malformed, or the body is not JSON.'
@@ -288,21 +321,29 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorDetail'
+                $ref: '#/components/schemas/ErrorEnvelope'
               examples:
                 Forbidden:
                   value:
-                    detail: You do not have permission to perform this action.
+                    error:
+                      code: permission_denied
+                      message: You do not have permission to perform this action.
+                      field: null
+                      fields: {}
           description: Missing, invalid or under-scoped API key.
         '404':
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorDetail'
+                $ref: '#/components/schemas/ErrorEnvelope'
               examples:
                 NotFound:
                   value:
-                    detail: No EventDefinition matches the given query.
+                    error:
+                      code: not_found
+                      message: No EventDefinition matches the given query.
+                      field: null
+                      fields: {}
                   summary: Not found
           description: No EventDefinition has that id, or it belongs to another team.
     delete:
@@ -331,21 +372,29 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorDetail'
+                $ref: '#/components/schemas/ErrorEnvelope'
               examples:
                 Forbidden:
                   value:
-                    detail: You do not have permission to perform this action.
+                    error:
+                      code: permission_denied
+                      message: You do not have permission to perform this action.
+                      field: null
+                      fields: {}
           description: Missing, invalid or under-scoped API key.
         '404':
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorDetail'
+                $ref: '#/components/schemas/ErrorEnvelope'
               examples:
                 NotFound:
                   value:
-                    detail: No EventDefinition matches the given query.
+                    error:
+                      code: not_found
+                      message: No EventDefinition matches the given query.
+                      field: null
+                      fields: {}
                   summary: Not found
           description: No EventDefinition has that id, or it belongs to another team.
   /api/v0/event-definitions/{action}/schema-versions/:
@@ -569,25 +618,37 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorDetail'
+                $ref: '#/components/schemas/ErrorEnvelope'
               examples:
                 Forbidden:
                   value:
-                    detail: You do not have permission to perform this action.
+                    error:
+                      code: permission_denied
+                      message: You do not have permission to perform this action.
+                      field: null
+                      fields: {}
           description: Missing, invalid or under-scoped API key.
         '404':
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorDetail'
+                $ref: '#/components/schemas/ErrorEnvelope'
               examples:
                 UnknownAction:
                   value:
-                    detail: No EventDefinition matches the given query.
+                    error:
+                      code: not_found
+                      message: No EventDefinition matches the given query.
+                      field: null
+                      fields: {}
                   summary: Unknown action
                 InvalidCursor:
                   value:
-                    detail: Invalid cursor
+                    error:
+                      code: not_found
+                      message: Invalid cursor
+                      field: null
+                      fields: {}
                   summary: Invalid cursor
           description: The action is not defined for this team, or the cursor is not
             one this endpoint issued.
@@ -747,20 +808,28 @@ paths:
           content:
             application/json:
               schema:
-                oneOf:
-                - $ref: '#/components/schemas/FieldErrors'
-                - $ref: '#/components/schemas/ErrorDetail'
+                $ref: '#/components/schemas/ErrorEnvelope'
               examples:
                 RemoteReferenceRefused:
                   value:
-                    schema:
-                    - Every $ref must point inside this document (#...); remote refs
-                      are not allowed.
+                    error:
+                      code: invalid
+                      message: Every $ref must point inside this document (#...);
+                        remote refs are not allowed.
+                      field: schema
+                      fields:
+                        schema:
+                        - Every $ref must point inside this document (#...); remote
+                          refs are not allowed.
                   summary: Remote reference refused
                 MalformedJSON:
                   value:
-                    detail: 'JSON parse error - Expecting value: line 1 column 1 (char
-                      0)'
+                    error:
+                      code: parse_error
+                      message: 'JSON parse error - Expecting value: line 1 column
+                        1 (char 0)'
+                      field: null
+                      fields: {}
                   summary: Malformed JSON
           description: 'The document was refused: it is not a JSON object, is too
             large, is not a valid JSON Schema 2020-12 document, has a remote `$ref`,
@@ -769,32 +838,44 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorDetail'
+                $ref: '#/components/schemas/ErrorEnvelope'
               examples:
                 Forbidden:
                   value:
-                    detail: You do not have permission to perform this action.
+                    error:
+                      code: permission_denied
+                      message: You do not have permission to perform this action.
+                      field: null
+                      fields: {}
           description: Missing, invalid or under-scoped API key.
         '404':
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorDetail'
+                $ref: '#/components/schemas/ErrorEnvelope'
               examples:
                 NotFound:
                   value:
-                    detail: No EventDefinition matches the given query.
+                    error:
+                      code: not_found
+                      message: No EventDefinition matches the given query.
+                      field: null
+                      fields: {}
                   summary: Not found
           description: No EventDefinition has that id, or it belongs to another team.
         '409':
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorDetail'
+                $ref: '#/components/schemas/ErrorEnvelope'
               examples:
                 CreatedConcurrently:
                   value:
-                    detail: That version was created concurrently. Save again.
+                    error:
+                      code: conflict
+                      message: That version was created concurrently. Save again.
+                      field: null
+                      fields: {}
                   summary: Created concurrently
           description: Another request created a version at the same moment; send
             the request again.
@@ -1010,25 +1091,37 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorDetail'
+                $ref: '#/components/schemas/ErrorEnvelope'
               examples:
                 Forbidden:
                   value:
-                    detail: You do not have permission to perform this action.
+                    error:
+                      code: permission_denied
+                      message: You do not have permission to perform this action.
+                      field: null
+                      fields: {}
           description: Missing, invalid or under-scoped API key.
         '404':
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorDetail'
+                $ref: '#/components/schemas/ErrorEnvelope'
               examples:
                 UnknownAction:
                   value:
-                    detail: No EventDefinition matches the given query.
+                    error:
+                      code: not_found
+                      message: No EventDefinition matches the given query.
+                      field: null
+                      fields: {}
                   summary: Unknown action
                 UnknownVersion:
                   value:
-                    detail: No EventSchemaVersion matches the given query.
+                    error:
+                      code: not_found
+                      message: No EventSchemaVersion matches the given query.
+                      field: null
+                      fields: {}
                   summary: Unknown version
           description: The action is not defined for this team, or it has no such
             schema version.
@@ -1203,20 +1296,28 @@ paths:
           content:
             application/json:
               schema:
-                oneOf:
-                - $ref: '#/components/schemas/FieldErrors'
-                - $ref: '#/components/schemas/ErrorDetail'
+                $ref: '#/components/schemas/ErrorEnvelope'
               examples:
                 RemoteReferenceRefused:
                   value:
-                    schema:
-                    - Every $ref must point inside this document (#...); remote refs
-                      are not allowed.
+                    error:
+                      code: invalid
+                      message: Every $ref must point inside this document (#...);
+                        remote refs are not allowed.
+                      field: schema
+                      fields:
+                        schema:
+                        - Every $ref must point inside this document (#...); remote
+                          refs are not allowed.
                   summary: Remote reference refused
                 MalformedJSON:
                   value:
-                    detail: 'JSON parse error - Expecting value: line 1 column 1 (char
-                      0)'
+                    error:
+                      code: parse_error
+                      message: 'JSON parse error - Expecting value: line 1 column
+                        1 (char 0)'
+                      field: null
+                      fields: {}
                   summary: Malformed JSON
           description: 'The document was refused: it is not a JSON object, is too
             large, is not a valid JSON Schema 2020-12 document, has a remote `$ref`,
@@ -1225,25 +1326,37 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorDetail'
+                $ref: '#/components/schemas/ErrorEnvelope'
               examples:
                 Forbidden:
                   value:
-                    detail: You do not have permission to perform this action.
+                    error:
+                      code: permission_denied
+                      message: You do not have permission to perform this action.
+                      field: null
+                      fields: {}
           description: Missing, invalid or under-scoped API key.
         '404':
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorDetail'
+                $ref: '#/components/schemas/ErrorEnvelope'
               examples:
                 UnknownAction:
                   value:
-                    detail: No EventDefinition matches the given query.
+                    error:
+                      code: not_found
+                      message: No EventDefinition matches the given query.
+                      field: null
+                      fields: {}
                   summary: Unknown action
                 UnknownVersion:
                   value:
-                    detail: No EventSchemaVersion matches the given query.
+                    error:
+                      code: not_found
+                      message: No EventSchemaVersion matches the given query.
+                      field: null
+                      fields: {}
                   summary: Unknown version
           description: The action is not defined for this team, or it has no such
             schema version.
@@ -1251,24 +1364,32 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorDetail'
+                $ref: '#/components/schemas/ErrorEnvelope'
               examples:
                 PublishedVersionsAreImmutable:
                   value:
-                    detail: Published schema versions cannot be changed. Create a
-                      new draft instead.
+                    error:
+                      code: conflict
+                      message: Published schema versions cannot be changed. Create
+                        a new draft instead.
+                      field: null
+                      fields: {}
                   summary: Published versions are immutable
           description: The version is published, so it is immutable.
         '412':
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorDetail'
+                $ref: '#/components/schemas/ErrorEnvelope'
               examples:
                 DraftChangedSinceItWasRead:
                   value:
-                    detail: The draft changed since you read it. Fetch it again and
-                      reapply your change.
+                    error:
+                      code: precondition_failed
+                      message: The draft changed since you read it. Fetch it again
+                        and reapply your change.
+                      field: null
+                      fields: {}
                   summary: Draft changed since it was read
           description: '`If-Match` no longer matches: the draft changed since you
             read it.'
@@ -1303,25 +1424,37 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorDetail'
+                $ref: '#/components/schemas/ErrorEnvelope'
               examples:
                 Forbidden:
                   value:
-                    detail: You do not have permission to perform this action.
+                    error:
+                      code: permission_denied
+                      message: You do not have permission to perform this action.
+                      field: null
+                      fields: {}
           description: Missing, invalid or under-scoped API key.
         '404':
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorDetail'
+                $ref: '#/components/schemas/ErrorEnvelope'
               examples:
                 UnknownAction:
                   value:
-                    detail: No EventDefinition matches the given query.
+                    error:
+                      code: not_found
+                      message: No EventDefinition matches the given query.
+                      field: null
+                      fields: {}
                   summary: Unknown action
                 UnknownVersion:
                   value:
-                    detail: No EventSchemaVersion matches the given query.
+                    error:
+                      code: not_found
+                      message: No EventSchemaVersion matches the given query.
+                      field: null
+                      fields: {}
                   summary: Unknown version
           description: The action is not defined for this team, or it has no such
             schema version.
@@ -1329,11 +1462,15 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorDetail'
+                $ref: '#/components/schemas/ErrorEnvelope'
               examples:
                 PublishedVersionsCannotBeDeleted:
                   value:
-                    detail: Published schema versions cannot be deleted.
+                    error:
+                      code: conflict
+                      message: Published schema versions cannot be deleted.
+                      field: null
+                      fields: {}
                   summary: Published versions cannot be deleted
           description: The version is published, so it cannot be deleted.
   /api/v0/event-definitions/{action}/schema-versions/{version}/deprecate/:
@@ -1438,25 +1575,37 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorDetail'
+                $ref: '#/components/schemas/ErrorEnvelope'
               examples:
                 Forbidden:
                   value:
-                    detail: You do not have permission to perform this action.
+                    error:
+                      code: permission_denied
+                      message: You do not have permission to perform this action.
+                      field: null
+                      fields: {}
           description: Missing, invalid or under-scoped API key.
         '404':
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorDetail'
+                $ref: '#/components/schemas/ErrorEnvelope'
               examples:
                 UnknownAction:
                   value:
-                    detail: No EventDefinition matches the given query.
+                    error:
+                      code: not_found
+                      message: No EventDefinition matches the given query.
+                      field: null
+                      fields: {}
                   summary: Unknown action
                 UnknownVersion:
                   value:
-                    detail: No EventSchemaVersion matches the given query.
+                    error:
+                      code: not_found
+                      message: No EventSchemaVersion matches the given query.
+                      field: null
+                      fields: {}
                   summary: Unknown version
           description: The action is not defined for this team, or it has no such
             schema version.
@@ -1464,15 +1613,23 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorDetail'
+                $ref: '#/components/schemas/ErrorEnvelope'
               examples:
                 OnlyAPublishedVersionCanBeDeprecated:
                   value:
-                    detail: Only published versions can be deprecated.
+                    error:
+                      code: conflict
+                      message: Only published versions can be deprecated.
+                      field: null
+                      fields: {}
                   summary: Only a published version can be deprecated
                 TheDefaultVersionCannotBeDeprecated:
                   value:
-                    detail: Publish a newer version first.
+                    error:
+                      code: conflict
+                      message: Publish a newer version first.
+                      field: null
+                      fields: {}
                   summary: The default version cannot be deprecated
           description: The version is a draft, or it is the one ingest currently selects.
   /api/v0/event-definitions/{action}/schema-versions/{version}/publish/:
@@ -1575,25 +1732,37 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorDetail'
+                $ref: '#/components/schemas/ErrorEnvelope'
               examples:
                 Forbidden:
                   value:
-                    detail: You do not have permission to perform this action.
+                    error:
+                      code: permission_denied
+                      message: You do not have permission to perform this action.
+                      field: null
+                      fields: {}
           description: Missing, invalid or under-scoped API key.
         '404':
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorDetail'
+                $ref: '#/components/schemas/ErrorEnvelope'
               examples:
                 UnknownAction:
                   value:
-                    detail: No EventDefinition matches the given query.
+                    error:
+                      code: not_found
+                      message: No EventDefinition matches the given query.
+                      field: null
+                      fields: {}
                   summary: Unknown action
                 UnknownVersion:
                   value:
-                    detail: No EventSchemaVersion matches the given query.
+                    error:
+                      code: not_found
+                      message: No EventSchemaVersion matches the given query.
+                      field: null
+                      fields: {}
                   summary: Unknown version
           description: The action is not defined for this team, or it has no such
             schema version.
@@ -1700,20 +1869,28 @@ paths:
           content:
             application/json:
               schema:
-                oneOf:
-                - $ref: '#/components/schemas/FieldErrors'
-                - $ref: '#/components/schemas/ErrorDetail'
+                $ref: '#/components/schemas/ErrorEnvelope'
               examples:
                 RemoteReferenceRefused:
                   value:
-                    schema:
-                    - Every $ref must point inside this document (#...); remote refs
-                      are not allowed.
+                    error:
+                      code: invalid
+                      message: Every $ref must point inside this document (#...);
+                        remote refs are not allowed.
+                      field: schema
+                      fields:
+                        schema:
+                        - Every $ref must point inside this document (#...); remote
+                          refs are not allowed.
                   summary: Remote reference refused
                 MalformedJSON:
                   value:
-                    detail: 'JSON parse error - Expecting value: line 1 column 1 (char
-                      0)'
+                    error:
+                      code: parse_error
+                      message: 'JSON parse error - Expecting value: line 1 column
+                        1 (char 0)'
+                      field: null
+                      fields: {}
                   summary: Malformed JSON
           description: 'The document was refused: it is not a JSON object, is too
             large, is not a valid JSON Schema 2020-12 document, has a remote `$ref`,
@@ -1722,21 +1899,29 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorDetail'
+                $ref: '#/components/schemas/ErrorEnvelope'
               examples:
                 Forbidden:
                   value:
-                    detail: You do not have permission to perform this action.
+                    error:
+                      code: permission_denied
+                      message: You do not have permission to perform this action.
+                      field: null
+                      fields: {}
           description: Missing, invalid or under-scoped API key.
         '404':
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorDetail'
+                $ref: '#/components/schemas/ErrorEnvelope'
               examples:
                 NotFound:
                   value:
-                    detail: No EventDefinition matches the given query.
+                    error:
+                      code: not_found
+                      message: No EventDefinition matches the given query.
+                      field: null
+                      fields: {}
                   summary: Not found
           description: No EventDefinition has that id, or it belongs to another team.
   /api/v0/events/:
@@ -1853,7 +2038,7 @@ paths:
                       actor:
                         type: user
                         id: usr_123
-                        name: Dana Ortiz
+                        name: Valentine Michael Smith
                         metadata: {}
                       targets:
                       - type: invoice
@@ -1881,22 +2066,37 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/FieldErrors'
+                $ref: '#/components/schemas/ErrorEnvelope'
               examples:
                 InvalidActorType:
                   value:
-                    actor_type:
-                    - 'Not one of: user, system, agent, anonymous.'
+                    error:
+                      code: invalid
+                      message: 'Not one of: user, system, agent, anonymous.'
+                      field: actor_type
+                      fields:
+                        actor_type:
+                        - 'Not one of: user, system, agent, anonymous.'
                   summary: Invalid actor type
                 RelevanceWithoutQuery:
                   value:
-                    sort:
-                    - Relevance ordering requires q.
+                    error:
+                      code: invalid
+                      message: Relevance ordering requires q.
+                      field: sort
+                      fields:
+                        sort:
+                        - Relevance ordering requires q.
                   summary: Relevance without query
                 InvalidRelevanceCursor:
                   value:
-                    cursor:
-                    - Invalid cursor
+                    error:
+                      code: invalid
+                      message: Invalid cursor
+                      field: cursor
+                      fields:
+                        cursor:
+                        - Invalid cursor
                   summary: Invalid relevance cursor
           description: 'A query parameter is unusable: an unknown actor type, an unusable
             date, a relevance sort without q, or a relevance cursor beyond the window.'
@@ -1904,25 +2104,37 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorDetail'
+                $ref: '#/components/schemas/ErrorEnvelope'
               examples:
                 Forbidden:
                   value:
-                    detail: You do not have permission to perform this action.
+                    error:
+                      code: permission_denied
+                      message: You do not have permission to perform this action.
+                      field: null
+                      fields: {}
                 TrailOutsideKeyScope:
                   value:
-                    detail: This API key is not scoped to that audit log stream.
+                    error:
+                      code: trail_not_allowed
+                      message: This API key is not scoped to that trail.
+                      field: null
+                      fields: {}
                   summary: Trail outside key scope
           description: Missing, invalid or under-scoped API key.
         '404':
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorDetail'
+                $ref: '#/components/schemas/ErrorEnvelope'
               examples:
                 InvalidCursor:
                   value:
-                    detail: Invalid cursor
+                    error:
+                      code: not_found
+                      message: Invalid cursor
+                      field: null
+                      fields: {}
                   summary: Invalid cursor
           description: The cursor is not one this endpoint issued.
     post:
@@ -1966,7 +2178,7 @@ paths:
                   actor:
                     type: user
                     id: usr_123
-                    name: Dana Ortiz
+                    name: Valentine Michael Smith
                     metadata: {}
                   targets:
                   - type: invoice
@@ -1995,7 +2207,7 @@ paths:
                     actor:
                       type: user
                       id: usr_123
-                      name: Dana Ortiz
+                      name: Valentine Michael Smith
                       metadata: {}
                     targets:
                     - type: invoice
@@ -2017,7 +2229,7 @@ paths:
                     actor:
                       type: user
                       id: usr_123
-                      name: Dana Ortiz
+                      name: Valentine Michael Smith
                       metadata: {}
                     targets:
                     - type: invoice
@@ -2053,7 +2265,7 @@ paths:
                     actor:
                       type: user
                       id: usr_123
-                      name: Dana Ortiz
+                      name: Valentine Michael Smith
                       metadata: {}
                     targets:
                     - type: invoice
@@ -2095,7 +2307,7 @@ paths:
                     actor:
                       type: user
                       id: usr_123
-                      name: Dana Ortiz
+                      name: Valentine Michael Smith
                       metadata: {}
                     targets:
                     - type: invoice
@@ -2175,6 +2387,7 @@ paths:
                       code: invalid_envelope
                       message: The request body must be a JSON object.
                       field: null
+                      fields: {}
                   summary: Body not an object
                 EmptyBatch:
                   value:
@@ -2182,6 +2395,7 @@ paths:
                       code: invalid_envelope
                       message: events must contain at least one event.
                       field: events
+                      fields: {}
                   summary: Empty batch
                 IdempotencyKeyTooLong:
                   value:
@@ -2189,6 +2403,7 @@ paths:
                       code: invalid_envelope
                       message: Idempotency-Key must be at most 255 characters.
                       field: idempotency_key
+                      fields: {}
                   summary: Idempotency key too long
           description: 'The event could not be indexed: the body is not a JSON object,
             the batch is empty, the `Idempotency-Key` header is over 255 characters,
@@ -2197,19 +2412,22 @@ paths:
           content:
             application/json:
               schema:
-                oneOf:
-                - $ref: '#/components/schemas/ErrorDetail'
-                - $ref: '#/components/schemas/ErrorEnvelope'
+                $ref: '#/components/schemas/ErrorEnvelope'
               examples:
                 Forbidden:
                   value:
-                    detail: You do not have permission to perform this action.
+                    error:
+                      code: permission_denied
+                      message: You do not have permission to perform this action.
+                      field: null
+                      fields: {}
                 TrailNotAllowed:
                   value:
                     error:
                       code: trail_not_allowed
-                      message: This API key is not scoped to that audit log stream.
+                      message: This API key is not scoped to that trail.
                       field: trail
+                      fields: {}
                   summary: Trail not allowed
           description: Missing, invalid or under-scoped API key, or an event naming
             a trail this key may not write to.
@@ -2225,6 +2443,7 @@ paths:
                       code: payload_too_large
                       message: Request body exceeds 1048576 bytes.
                       field: null
+                      fields: {}
                   summary: Body too large
                 BatchTooLarge:
                   value:
@@ -2232,6 +2451,7 @@ paths:
                       code: payload_too_large
                       message: A batch may contain at most 500 events.
                       field: events
+                      fields: {}
                   summary: Batch too large
           description: The request body or the batch is larger than the published
             ceiling.
@@ -2253,19 +2473,21 @@ paths:
                       message: 'Rate limit exceeded: at most 600 requests per minute
                         per team.'
                       field: null
+                      fields: {}
                   summary: Rate limited
-                MonthlyQuotaExceeded:
+                DailyLimitReached:
                   value:
                     error:
                       code: quota_exceeded
-                      message: Monthly event quota of 1000000 exceeded.
+                      message: Daily event limit of 1,000 reached. The limit resets
+                        at 00:00 UTC.
                       field: null
-                  summary: Monthly quota exceeded
-                  description: Free tier only. The ceiling is the deployment's `SANTATI_FREE_MONTHLY_EVENT_QUOTA`
-                    (1000000 here); a team with an active subscription is billed for
-                    overage instead of refused, and a deployment that sets no free-tier
-                    quota never answers this.
-          description: This team is over its request rate or its monthly event quota.
+                      fields: {}
+                  summary: Daily limit reached
+                  description: The team has sent its plan's daily event limit for
+                    the current UTC day. Retry-After is the number of seconds until
+                    00:00 UTC, when the limit resets.
+          description: This team is over its request rate or its daily event limit.
   /api/v0/events/chain/reports/{report_id}.json.gz:
     get:
       operationId: chain_report_download
@@ -2307,14 +2529,22 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorDetail'
+                $ref: '#/components/schemas/ErrorEnvelope'
               examples:
                 Forbidden:
                   value:
-                    detail: You do not have permission to perform this action.
+                    error:
+                      code: permission_denied
+                      message: You do not have permission to perform this action.
+                      field: null
+                      fields: {}
                 ReportExpired:
                   value:
-                    detail: This chain report has expired.
+                    error:
+                      code: permission_denied
+                      message: This chain report has expired.
+                      field: null
+                      fields: {}
                   summary: Report expired
           description: The key is missing or not scoped to this report's trail, or
             the signed link has expired.
@@ -2322,11 +2552,15 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorDetail'
+                $ref: '#/components/schemas/ErrorEnvelope'
               examples:
                 ReportUnavailable:
                   value:
-                    detail: The report artifact is no longer available.
+                    error:
+                      code: not_found
+                      message: The report artifact is no longer available.
+                      field: null
+                      fields: {}
                   summary: Report unavailable
           description: No such report for this team, or its artifact is no longer
             stored.
@@ -2442,14 +2676,17 @@ paths:
           content:
             application/json:
               schema:
-                oneOf:
-                - $ref: '#/components/schemas/FieldErrors'
-                - $ref: '#/components/schemas/ErrorEnvelope'
+                $ref: '#/components/schemas/ErrorEnvelope'
               examples:
                 MissingTrail:
                   value:
-                    trail:
-                    - This field is required.
+                    error:
+                      code: invalid
+                      message: This field is required.
+                      field: trail
+                      fields:
+                        trail:
+                        - This field is required.
                   summary: Missing trail
                 RangeTooLarge:
                   value:
@@ -2457,6 +2694,7 @@ paths:
                       code: payload_too_large
                       message: the requested range holds more than 100000 events
                       field: range
+                      fields: {}
                   summary: Range too large
           description: No trail was named, a bound is not a timestamp, or the range
             holds more events than one report allows.
@@ -2464,14 +2702,22 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorDetail'
+                $ref: '#/components/schemas/ErrorEnvelope'
               examples:
                 Forbidden:
                   value:
-                    detail: You do not have permission to perform this action.
+                    error:
+                      code: permission_denied
+                      message: You do not have permission to perform this action.
+                      field: null
+                      fields: {}
                 TrailOutsideKeyScope:
                   value:
-                    detail: This API key is not scoped to that audit log stream.
+                    error:
+                      code: trail_not_allowed
+                      message: This API key is not scoped to that trail.
+                      field: null
+                      fields: {}
                   summary: Trail outside key scope
           description: Missing, invalid or under-scoped API key.
   /api/v0/exports/:
@@ -2532,25 +2778,36 @@ paths:
           content:
             application/json:
               schema:
-                oneOf:
-                - $ref: '#/components/schemas/FieldErrors'
-                - $ref: '#/components/schemas/ErrorDetail'
+                $ref: '#/components/schemas/ErrorEnvelope'
               examples:
                 UnknownFormat:
                   value:
-                    format:
-                    - '"xlsx" is not a valid choice.'
+                    error:
+                      code: invalid
+                      message: '"xlsx" is not a valid choice.'
+                      field: format
+                      fields:
+                        format:
+                        - '"xlsx" is not a valid choice.'
                   summary: Unknown format
                 UnknownFilter:
                   value:
-                    query:
-                      nonsense:
-                      - Not a filter this endpoint understands.
+                    error:
+                      code: invalid
+                      message: Not a filter this endpoint understands.
+                      field: query.nonsense
+                      fields:
+                        query.nonsense:
+                        - Not a filter this endpoint understands.
                   summary: Unknown filter
                 MalformedJSON:
                   value:
-                    detail: 'JSON parse error - Expecting value: line 1 column 1 (char
-                      0)'
+                    error:
+                      code: parse_error
+                      message: 'JSON parse error - Expecting value: line 1 column
+                        1 (char 0)'
+                      field: null
+                      fields: {}
                   summary: Malformed JSON
           description: An unsupported format, a filter parameter the endpoint does
             not understand, or a body that is not JSON.
@@ -2558,25 +2815,37 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorDetail'
+                $ref: '#/components/schemas/ErrorEnvelope'
               examples:
                 Forbidden:
                   value:
-                    detail: You do not have permission to perform this action.
+                    error:
+                      code: permission_denied
+                      message: You do not have permission to perform this action.
+                      field: null
+                      fields: {}
                 TrailOutsideKeyScope:
                   value:
-                    detail: This API key is not scoped to that audit log stream.
+                    error:
+                      code: trail_not_allowed
+                      message: This API key is not scoped to that trail.
+                      field: null
+                      fields: {}
                   summary: Trail outside key scope
           description: Missing, invalid or under-scoped API key.
         '409':
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorDetail'
+                $ref: '#/components/schemas/ErrorEnvelope'
               examples:
                 TooManyPendingExports:
                   value:
-                    detail: Too many exports are already running for this team.
+                    error:
+                      code: export_not_ready
+                      message: Too many exports are already running for this team.
+                      field: null
+                      fields: {}
                   summary: Too many pending exports
           description: This team already has the maximum number of exports running.
   /api/v0/exports/{id}/:
@@ -2623,21 +2892,29 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorDetail'
+                $ref: '#/components/schemas/ErrorEnvelope'
               examples:
                 Forbidden:
                   value:
-                    detail: You do not have permission to perform this action.
+                    error:
+                      code: permission_denied
+                      message: You do not have permission to perform this action.
+                      field: null
+                      fields: {}
           description: Missing, invalid or under-scoped API key.
         '404':
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorDetail'
+                $ref: '#/components/schemas/ErrorEnvelope'
               examples:
                 NoSuchExport:
                   value:
-                    detail: No such export.
+                    error:
+                      code: not_found
+                      message: No such export.
+                      field: null
+                      fields: {}
                   summary: No such export
           description: No such export for this team.
   /api/v0/exports/{id}/download/:
@@ -2680,7 +2957,7 @@ paths:
                 CSVFile:
                   value: |
                     id,trail,event,created_at,received_at,organization_id,actor_type,actor_id,actor_name,actor_metadata,targets,metadata,data,context,hash,schema_version
-                    01J9Z6K3M4QX8RT2VN5B7HCWDA,billing,invoice.voided,2026-09-29T14:03:11.482000Z,2026-09-29T14:03:12.019000Z,org_acme_logistics,user,usr_123,Dana Ortiz,{},"[{""id"":""inv_555"",""metadata"":{},""name"":""INV-555"",""type"":""invoice""}]","{""region"":""us-east"",""source"":""dashboard""}","{""id"":""inv_555"",""object"":""invoice"",""status"":""void""}","{""correlation"":{""request_id"":""req_7f3a9c""}}",b7c0f2a5d8e14f3a6c9b2d5e8f1a4c7b0d3e6f9a2c5b8d1e4f7a0c3b6d9e2f5a,1
+                    01J9Z6K3M4QX8RT2VN5B7HCWDA,billing,invoice.voided,2026-09-29T14:03:11.482000Z,2026-09-29T14:03:12.019000Z,org_acme_logistics,user,usr_123,Valentine Michael Smith,{},"[{""id"":""inv_555"",""metadata"":{},""name"":""INV-555"",""type"":""invoice""}]","{""region"":""us-east"",""source"":""dashboard""}","{""id"":""inv_555"",""object"":""invoice"",""status"":""void""}","{""correlation"":{""request_id"":""req_7f3a9c""}}",b7c0f2a5d8e14f3a6c9b2d5e8f1a4c7b0d3e6f9a2c5b8d1e4f7a0c3b6d9e2f5a,1
                   summary: CSV file
             application/x-ndjson:
               schema:
@@ -2688,18 +2965,22 @@ paths:
               examples:
                 JSONLinesFile:
                   value: |
-                    {"id":"01J9Z6K3M4QX8RT2VN5B7HCWDA","trail":"billing","event":"invoice.voided","created_at":"2026-09-29T14:03:11.482000Z","received_at":"2026-09-29T14:03:12.019000Z","organization_id":"org_acme_logistics","actor":{"type":"user","id":"usr_123","name":"Dana Ortiz","metadata":{}},"targets":[{"type":"invoice","id":"inv_555","name":"INV-555","metadata":{}}],"metadata":{"source":"dashboard","region":"us-east"},"data":{"object":"invoice","id":"inv_555","customer_id":"cus_987","status":"void","amount_cents":4200,"currency":"usd"},"context":{"correlation":{"request_id":"req_7f3a9c"}},"hash":"b7c0f2a5d8e14f3a6c9b2d5e8f1a4c7b0d3e6f9a2c5b8d1e4f7a0c3b6d9e2f5a","schema_version":1}
+                    {"id":"01J9Z6K3M4QX8RT2VN5B7HCWDA","trail":"billing","event":"invoice.voided","created_at":"2026-09-29T14:03:11.482000Z","received_at":"2026-09-29T14:03:12.019000Z","organization_id":"org_acme_logistics","actor":{"type":"user","id":"usr_123","name":"Valentine Michael Smith","metadata":{}},"targets":[{"type":"invoice","id":"inv_555","name":"INV-555","metadata":{}}],"metadata":{"source":"dashboard","region":"us-east"},"data":{"object":"invoice","id":"inv_555","customer_id":"cus_987","status":"void","amount_cents":4200,"currency":"usd"},"context":{"correlation":{"request_id":"req_7f3a9c"}},"hash":"b7c0f2a5d8e14f3a6c9b2d5e8f1a4c7b0d3e6f9a2c5b8d1e4f7a0c3b6d9e2f5a","schema_version":1}
                   summary: JSON Lines file
           description: 'A CSV of the export: the header row, then one row per event.'
         '403':
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorDetail'
+                $ref: '#/components/schemas/ErrorEnvelope'
               examples:
                 InvalidToken:
                   value:
-                    detail: Invalid or expired download token.
+                    error:
+                      code: permission_denied
+                      message: Invalid or expired download token.
+                      field: null
+                      fields: {}
                   summary: Invalid token
           description: The token is missing, forged, expired or minted for another
             export.
@@ -2707,22 +2988,30 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorDetail'
+                $ref: '#/components/schemas/ErrorEnvelope'
               examples:
                 NotReady:
                   value:
-                    detail: Export is not ready.
+                    error:
+                      code: export_not_ready
+                      message: Export is not ready.
+                      field: null
+                      fields: {}
                   summary: Not ready
           description: The export has not completed.
         '410':
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorDetail'
+                $ref: '#/components/schemas/ErrorEnvelope'
               examples:
                 LinkExpired:
                   value:
-                    detail: Export link has expired.
+                    error:
+                      code: export_expired
+                      message: Export link has expired.
+                      field: null
+                      fields: {}
                   summary: Link expired
           description: The export link or file has expired.
   /api/v0/organizations/:
@@ -2774,21 +3063,29 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorDetail'
+                $ref: '#/components/schemas/ErrorEnvelope'
               examples:
                 Forbidden:
                   value:
-                    detail: You do not have permission to perform this action.
+                    error:
+                      code: permission_denied
+                      message: You do not have permission to perform this action.
+                      field: null
+                      fields: {}
           description: Missing, invalid or under-scoped API key.
         '404':
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorDetail'
+                $ref: '#/components/schemas/ErrorEnvelope'
               examples:
                 InvalidCursor:
                   value:
-                    detail: Invalid cursor
+                    error:
+                      code: not_found
+                      message: Invalid cursor
+                      field: null
+                      fields: {}
                   summary: Invalid cursor
           description: The cursor is not one this endpoint issued.
   /api/v0/standard-events/:
@@ -2901,11 +3198,15 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorDetail'
+                $ref: '#/components/schemas/ErrorEnvelope'
               examples:
                 Forbidden:
                   value:
-                    detail: You do not have permission to perform this action.
+                    error:
+                      code: permission_denied
+                      message: You do not have permission to perform this action.
+                      field: null
+                      fields: {}
           description: Missing, invalid or under-scoped API key.
   /api/v0/standard-events/install/:
     post:
@@ -2958,14 +3259,16 @@ paths:
           content:
             application/json:
               schema:
-                oneOf:
-                - $ref: '#/components/schemas/FieldErrors'
-                - $ref: '#/components/schemas/ErrorDetail'
+                $ref: '#/components/schemas/ErrorEnvelope'
               examples:
                 MalformedJSON:
                   value:
-                    detail: 'JSON parse error - Expecting value: line 1 column 1 (char
-                      0)'
+                    error:
+                      code: parse_error
+                      message: 'JSON parse error - Expecting value: line 1 column
+                        1 (char 0)'
+                      field: null
+                      fields: {}
                   summary: Malformed JSON
           description: A pack slug is not one the catalog lists, none was given, or
             the body is not JSON.
@@ -2973,22 +3276,30 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorDetail'
+                $ref: '#/components/schemas/ErrorEnvelope'
               examples:
                 Forbidden:
                   value:
-                    detail: You do not have permission to perform this action.
+                    error:
+                      code: permission_denied
+                      message: You do not have permission to perform this action.
+                      field: null
+                      fields: {}
           description: Missing, invalid or under-scoped API key.
         '409':
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorDetail'
+                $ref: '#/components/schemas/ErrorEnvelope'
               examples:
                 CatalogChangedDuringTheInstall:
                   value:
-                    detail: The catalog changed while adding packs. Nothing was added;
-                      try again.
+                    error:
+                      code: conflict
+                      message: The catalog changed while adding packs. Nothing was
+                        added; try again.
+                      field: null
+                      fields: {}
                   summary: Catalog changed during the install
           description: Another request changed the catalog during the install. Nothing
             was added.
@@ -3064,21 +3375,29 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorDetail'
+                $ref: '#/components/schemas/ErrorEnvelope'
               examples:
                 Forbidden:
                   value:
-                    detail: You do not have permission to perform this action.
+                    error:
+                      code: permission_denied
+                      message: You do not have permission to perform this action.
+                      field: null
+                      fields: {}
           description: Missing, invalid or under-scoped API key.
         '404':
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorDetail'
+                $ref: '#/components/schemas/ErrorEnvelope'
               examples:
                 InvalidCursor:
                   value:
-                    detail: Invalid cursor
+                    error:
+                      code: not_found
+                      message: Invalid cursor
+                      field: null
+                      fields: {}
                   summary: Invalid cursor
           description: The cursor is not one this endpoint issued.
     post:
@@ -3180,10 +3499,7 @@ paths:
           content:
             application/json:
               schema:
-                oneOf:
-                - $ref: '#/components/schemas/ErrorEnvelope'
-                - $ref: '#/components/schemas/FieldErrors'
-                - $ref: '#/components/schemas/ErrorDetail'
+                $ref: '#/components/schemas/ErrorEnvelope'
               examples:
                 StreamLimitReached:
                   value:
@@ -3191,21 +3507,36 @@ paths:
                       code: quota_exceeded
                       message: This team has reached its log stream limit (5).
                       field: null
+                      fields: {}
                   summary: Stream limit reached
                 EndpointMustUseHttps:
                   value:
-                    config:
-                    - Endpoint URL must use https://.
+                    error:
+                      code: invalid
+                      message: Endpoint URL must use https://.
+                      field: config
+                      fields:
+                        config:
+                        - Endpoint URL must use https://.
                   summary: Endpoint must use https
                 DuplicateName:
                   value:
-                    name:
-                    - A log stream with that name already exists.
+                    error:
+                      code: invalid
+                      message: A log stream with that name already exists.
+                      field: name
+                      fields:
+                        name:
+                        - A log stream with that name already exists.
                   summary: Duplicate name
                 MalformedJSON:
                   value:
-                    detail: 'JSON parse error - Expecting value: line 1 column 1 (char
-                      0)'
+                    error:
+                      code: parse_error
+                      message: 'JSON parse error - Expecting value: line 1 column
+                        1 (char 0)'
+                      field: null
+                      fields: {}
                   summary: Malformed JSON
           description: 'The stream was refused: the team is at its plan''s stream
             ceiling, the destination config or secret is unusable, the name is taken,
@@ -3214,22 +3545,30 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorDetail'
+                $ref: '#/components/schemas/ErrorEnvelope'
               examples:
                 Forbidden:
                   value:
-                    detail: You do not have permission to perform this action.
+                    error:
+                      code: permission_denied
+                      message: You do not have permission to perform this action.
+                      field: null
+                      fields: {}
           description: Missing, invalid or under-scoped API key.
         '503':
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorDetail'
+                $ref: '#/components/schemas/ErrorEnvelope'
               examples:
                 DeliveryServiceUnavailable:
                   value:
-                    detail: 'log stream delivery service unreachable: All connection
-                      attempts failed'
+                    error:
+                      code: delivery_unavailable
+                      message: 'log stream delivery service unreachable: All connection
+                        attempts failed'
+                      field: null
+                      fields: {}
                   summary: Delivery service unavailable
           description: The log stream delivery service is unreachable or refused the
             change.
@@ -3295,21 +3634,29 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorDetail'
+                $ref: '#/components/schemas/ErrorEnvelope'
               examples:
                 Forbidden:
                   value:
-                    detail: You do not have permission to perform this action.
+                    error:
+                      code: permission_denied
+                      message: You do not have permission to perform this action.
+                      field: null
+                      fields: {}
           description: Missing, invalid or under-scoped API key.
         '404':
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorDetail'
+                $ref: '#/components/schemas/ErrorEnvelope'
               examples:
                 NotFound:
                   value:
-                    detail: No LogStream matches the given query.
+                    error:
+                      code: not_found
+                      message: No LogStream matches the given query.
+                      field: null
+                      fields: {}
                   summary: Not found
           description: No LogStream has that id, or it belongs to another team.
     patch:
@@ -3393,19 +3740,26 @@ paths:
           content:
             application/json:
               schema:
-                oneOf:
-                - $ref: '#/components/schemas/FieldErrors'
-                - $ref: '#/components/schemas/ErrorDetail'
+                $ref: '#/components/schemas/ErrorEnvelope'
               examples:
                 UnknownMatchRule:
                   value:
-                    match_rules:
-                    - Unknown match rule 'foo'.
+                    error:
+                      code: invalid
+                      message: Unknown match rule 'foo'.
+                      field: match_rules
+                      fields:
+                        match_rules:
+                        - Unknown match rule 'foo'.
                   summary: Unknown match rule
                 MalformedJSON:
                   value:
-                    detail: 'JSON parse error - Expecting value: line 1 column 1 (char
-                      0)'
+                    error:
+                      code: parse_error
+                      message: 'JSON parse error - Expecting value: line 1 column
+                        1 (char 0)'
+                      field: null
+                      fields: {}
                   summary: Malformed JSON
           description: 'The edit was refused: a match rule, the destination config
             or the name is invalid, or the body is not JSON.'
@@ -3413,33 +3767,45 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorDetail'
+                $ref: '#/components/schemas/ErrorEnvelope'
               examples:
                 Forbidden:
                   value:
-                    detail: You do not have permission to perform this action.
+                    error:
+                      code: permission_denied
+                      message: You do not have permission to perform this action.
+                      field: null
+                      fields: {}
           description: Missing, invalid or under-scoped API key.
         '404':
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorDetail'
+                $ref: '#/components/schemas/ErrorEnvelope'
               examples:
                 NotFound:
                   value:
-                    detail: No LogStream matches the given query.
+                    error:
+                      code: not_found
+                      message: No LogStream matches the given query.
+                      field: null
+                      fields: {}
                   summary: Not found
           description: No LogStream has that id, or it belongs to another team.
         '503':
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorDetail'
+                $ref: '#/components/schemas/ErrorEnvelope'
               examples:
                 DeliveryServiceUnavailable:
                   value:
-                    detail: 'log stream delivery service unreachable: All connection
-                      attempts failed'
+                    error:
+                      code: delivery_unavailable
+                      message: 'log stream delivery service unreachable: All connection
+                        attempts failed'
+                      field: null
+                      fields: {}
                   summary: Delivery service unavailable
           description: The log stream delivery service is unreachable or refused the
             change.
@@ -3468,33 +3834,45 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorDetail'
+                $ref: '#/components/schemas/ErrorEnvelope'
               examples:
                 Forbidden:
                   value:
-                    detail: You do not have permission to perform this action.
+                    error:
+                      code: permission_denied
+                      message: You do not have permission to perform this action.
+                      field: null
+                      fields: {}
           description: Missing, invalid or under-scoped API key.
         '404':
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorDetail'
+                $ref: '#/components/schemas/ErrorEnvelope'
               examples:
                 NotFound:
                   value:
-                    detail: No LogStream matches the given query.
+                    error:
+                      code: not_found
+                      message: No LogStream matches the given query.
+                      field: null
+                      fields: {}
                   summary: Not found
           description: No LogStream has that id, or it belongs to another team.
         '503':
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorDetail'
+                $ref: '#/components/schemas/ErrorEnvelope'
               examples:
                 DeliveryServiceUnavailable:
                   value:
-                    detail: 'log stream delivery service unreachable: All connection
-                      attempts failed'
+                    error:
+                      code: delivery_unavailable
+                      message: 'log stream delivery service unreachable: All connection
+                        attempts failed'
+                      field: null
+                      fields: {}
                   summary: Delivery service unavailable
           description: The log stream delivery service is unreachable or refused the
             change.
@@ -3535,21 +3913,29 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorDetail'
+                $ref: '#/components/schemas/ErrorEnvelope'
               examples:
                 Forbidden:
                   value:
-                    detail: You do not have permission to perform this action.
+                    error:
+                      code: permission_denied
+                      message: You do not have permission to perform this action.
+                      field: null
+                      fields: {}
           description: Missing, invalid or under-scoped API key.
         '404':
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorDetail'
+                $ref: '#/components/schemas/ErrorEnvelope'
               examples:
                 NotFound:
                   value:
-                    detail: No LogStream matches the given query.
+                    error:
+                      code: not_found
+                      message: No LogStream matches the given query.
+                      field: null
+                      fields: {}
                   summary: Not found
           description: No LogStream has that id, or it belongs to another team.
   /api/v0/streams/{id}/signing-secret/rotate/:
@@ -3590,41 +3976,53 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorDetail'
+                $ref: '#/components/schemas/ErrorEnvelope'
               examples:
                 Forbidden:
                   value:
-                    detail: You do not have permission to perform this action.
+                    error:
+                      code: permission_denied
+                      message: You do not have permission to perform this action.
+                      field: null
+                      fields: {}
           description: Missing, invalid or under-scoped API key.
         '404':
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorDetail'
+                $ref: '#/components/schemas/ErrorEnvelope'
               examples:
                 NotFound:
                   value:
-                    detail: No LogStream matches the given query.
+                    error:
+                      code: not_found
+                      message: No LogStream matches the given query.
+                      field: null
+                      fields: {}
                   summary: Not found
           description: No LogStream has that id, or it belongs to another team.
         '503':
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorDetail'
+                $ref: '#/components/schemas/ErrorEnvelope'
               examples:
                 DeliveryServiceUnavailable:
                   value:
-                    detail: 'log stream delivery service unreachable: All connection
-                      attempts failed'
+                    error:
+                      code: delivery_unavailable
+                      message: 'log stream delivery service unreachable: All connection
+                        attempts failed'
+                      field: null
+                      fields: {}
                   summary: Delivery service unavailable
           description: The log stream delivery service is unreachable or refused the
             change.
   /api/v0/trails/:
     get:
       operationId: trails_list
-      description: 'This tenant''s audit log streams (trails), newest event first.
-        Key-scoped: a key restricted to specific trails sees only those.'
+      description: 'This tenant''s trails, newest event first. Key-scoped: a key restricted
+        to specific trails sees only those.'
       summary: List audit trails
       tags:
       - audit-trails
@@ -3650,30 +4048,38 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorDetail'
+                $ref: '#/components/schemas/ErrorEnvelope'
               examples:
                 Forbidden:
                   value:
-                    detail: You do not have permission to perform this action.
+                    error:
+                      code: permission_denied
+                      message: You do not have permission to perform this action.
+                      field: null
+                      fields: {}
           description: Missing, invalid or under-scoped API key.
         '503':
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorDetail'
+                $ref: '#/components/schemas/ErrorEnvelope'
               examples:
                 TrailServiceUnavailable:
                   value:
-                    detail: 'ankusa admin API unreachable: All connection attempts
-                      failed'
+                    error:
+                      code: trail_unavailable
+                      message: 'ankusa admin API unreachable: All connection attempts
+                        failed'
+                      field: null
+                      fields: {}
                   summary: Trail service unavailable
-          description: The audit log trail service (Ankusa) is unreachable, misconfigured,
+          description: The audit log trail service is unreachable, misconfigured,
             or the wrong version.
     post:
       operationId: trails_create
-      description: Create an audit log stream (trail) that events can be sent to.
-        Requires a team API key with the ``manage`` scope; a key already scoped to
-        specific trails may not create more.
+      description: Create a trail that events can be sent to. Requires a team API
+        key with the ``manage`` scope; a key already scoped to specific trails may
+        not create more.
       summary: Create an audit trail
       tags:
       - audit-trails
@@ -3716,34 +4122,49 @@ paths:
           content:
             application/json:
               schema:
-                oneOf:
-                - $ref: '#/components/schemas/FieldErrors'
-                - $ref: '#/components/schemas/ErrorDetail'
+                $ref: '#/components/schemas/ErrorEnvelope'
               examples:
                 ReservedName:
                   value:
-                    name:
-                    - That name is reserved. Pick another one.
+                    error:
+                      code: invalid
+                      message: That name is reserved. Pick another one.
+                      field: name
+                      fields:
+                        name:
+                        - That name is reserved. Pick another one.
                   summary: Reserved name
                 MalformedJSON:
                   value:
-                    detail: 'JSON parse error - Expecting value: line 1 column 1 (char
-                      0)'
+                    error:
+                      code: parse_error
+                      message: 'JSON parse error - Expecting value: line 1 column
+                        1 (char 0)'
+                      field: null
+                      fields: {}
                   summary: Malformed JSON
           description: The name is reserved or malformed, or the body is not JSON.
         '403':
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorDetail'
+                $ref: '#/components/schemas/ErrorEnvelope'
               examples:
                 Forbidden:
                   value:
-                    detail: You do not have permission to perform this action.
+                    error:
+                      code: permission_denied
+                      message: You do not have permission to perform this action.
+                      field: null
+                      fields: {}
                 TrailScopedKey:
                   value:
-                    detail: This API key is scoped to specific audit log streams and
-                      cannot create new ones.
+                    error:
+                      code: trail_not_allowed
+                      message: This API key is restricted to specific trails and cannot
+                        create new ones.
+                      field: null
+                      fields: {}
                   summary: Trail scoped key
           description: Missing, invalid or under-scoped API key, or a key scoped to
             specific trails.
@@ -3751,37 +4172,48 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorDetail'
+                $ref: '#/components/schemas/ErrorEnvelope'
               examples:
                 TrailExists:
                   value:
-                    detail: 'source already exists (409): {''error'': ''source_exists''}'
+                    error:
+                      code: trail_conflict
+                      message: 'source already exists (409): {''error'': ''source_exists''}'
+                      field: null
+                      fields: {}
                   summary: Trail exists
           description: A trail with that name already exists for this tenant.
         '503':
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorDetail'
+                $ref: '#/components/schemas/ErrorEnvelope'
               examples:
                 TrailServiceUnavailable:
                   value:
-                    detail: 'ankusa admin API unreachable: All connection attempts
-                      failed'
+                    error:
+                      code: trail_unavailable
+                      message: 'ankusa admin API unreachable: All connection attempts
+                        failed'
+                      field: null
+                      fields: {}
                   summary: Trail service unavailable
                 UnknownRegion:
                   value:
-                    detail: Unknown region 'eu-west'.
+                    error:
+                      code: trail_unavailable
+                      message: Unknown region 'eu-west'.
+                      field: null
+                      fields: {}
                   summary: Unknown region
-          description: The audit log trail service (Ankusa) is unreachable, misconfigured,
+          description: The audit log trail service is unreachable, misconfigured,
             running the wrong version or refusing writes, or `region` names a region
             this deployment does not serve.
   /api/v0/trails/{name}/:
     delete:
       operationId: trails_destroy
-      description: Delete one of this tenant's audit log streams (trails). Requires
-        a team API key with the ``manage`` scope. Events already indexed on the trail
-        are not removed.
+      description: Delete one of this tenant's trails. Requires a team API key with
+        the ``manage`` scope. Events already indexed on the trail are not removed.
       summary: Delete an audit trail
       parameters:
       - in: path
@@ -3805,12 +4237,17 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/FieldErrors'
+                $ref: '#/components/schemas/ErrorEnvelope'
               examples:
                 InvalidTrailName:
                   value:
-                    name:
-                    - 'invalid source name: ''bad.name'''
+                    error:
+                      code: invalid
+                      message: 'invalid source name: ''bad.name'''
+                      field: name
+                      fields:
+                        name:
+                        - 'invalid source name: ''bad.name'''
                   summary: Invalid trail name
           description: 'The trail name is not one the trail service accepts: 1-64
             letters, digits, `-` or `_`.'
@@ -3818,43 +4255,63 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorDetail'
+                $ref: '#/components/schemas/ErrorEnvelope'
               examples:
                 Forbidden:
                   value:
-                    detail: You do not have permission to perform this action.
+                    error:
+                      code: permission_denied
+                      message: You do not have permission to perform this action.
+                      field: null
+                      fields: {}
                 TrailOutsideKeyScope:
                   value:
-                    detail: This API key is not scoped to that audit log stream.
+                    error:
+                      code: trail_not_allowed
+                      message: This API key is not scoped to that trail.
+                      field: null
+                      fields: {}
                   summary: Trail outside key scope
           description: Missing, invalid or under-scoped API key.
         '404':
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorDetail'
+                $ref: '#/components/schemas/ErrorEnvelope'
               examples:
                 TrailNotFound:
                   value:
-                    detail: 'source not found (404): {''error'': ''source_not_found''}'
+                    error:
+                      code: not_found
+                      message: 'source not found (404): {''error'': ''source_not_found''}'
+                      field: null
+                      fields: {}
                   summary: Trail not found
           description: No such trail for this tenant.
         '503':
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorDetail'
+                $ref: '#/components/schemas/ErrorEnvelope'
               examples:
                 TrailServiceUnavailable:
                   value:
-                    detail: 'ankusa admin API unreachable: All connection attempts
-                      failed'
+                    error:
+                      code: trail_unavailable
+                      message: 'ankusa admin API unreachable: All connection attempts
+                        failed'
+                      field: null
+                      fields: {}
                   summary: Trail service unavailable
                 UnknownRegion:
                   value:
-                    detail: Unknown region 'eu-west'.
+                    error:
+                      code: trail_unavailable
+                      message: Unknown region 'eu-west'.
+                      field: null
+                      fields: {}
                   summary: Unknown region
-          description: The audit log trail service (Ankusa) is unreachable, misconfigured,
+          description: The audit log trail service is unreachable, misconfigured,
             running the wrong version or refusing writes, or `region` names a region
             this deployment does not serve.
 components:
@@ -4315,7 +4772,7 @@ components:
       description: '* `https` - Webhook'
     ErrorBody:
       type: object
-      description: One rejection, in the shape contracts §7 reserves for event ingestion.
+      description: One rejection, in the shape contracts §7 reserves.
       required:
       - code
       - message
@@ -4326,8 +4783,12 @@ components:
           description: 'Reserved failure code, one of: `invalid_envelope`, `unknown_field`,
             `invalid_actor_type`, `metadata_limit_exceeded`, `too_many_targets`, `unknown_action`,
             `schema_validation_failed`, `unknown_organization`, `quota_exceeded`,
-            `rate_limited`, `trail_not_allowed`, `payload_too_large`. New codes are
-            additive.'
+            `rate_limited`, `trail_not_allowed`, `payload_too_large`, `invalid`, `parse_error`,
+            `not_authenticated`, `authentication_failed`, `permission_denied`, `not_found`,
+            `method_not_allowed`, `not_acceptable`, `unsupported_media_type`, `throttled`,
+            `conflict`, `precondition_failed`, `trail_conflict`, `trail_unavailable`,
+            `export_not_ready`, `export_expired`, `delivery_unavailable`. New codes
+            are additive.'
         message:
           type: string
           description: Human-readable explanation of this particular failure.
@@ -4335,25 +4796,28 @@ components:
           type: string
           nullable: true
           description: The request field at fault, or null when no single field is.
-    ErrorDetail:
-      type: object
-      description: 'DRF''s default error body: one human-readable sentence, no field.'
-      required:
-      - detail
-      properties:
-        detail:
-          type: string
-          description: Why the request was refused.
     ErrorEnvelope:
       type: object
-      description: 'The single error envelope of the ingestion surface: exactly one
-        `error` member.'
+      description: 'The single error envelope: exactly one `error` member.'
       required:
       - error
       properties:
         error:
           allOf:
           - $ref: '#/components/schemas/ErrorBody'
+          - type: object
+            required:
+            - fields
+            properties:
+              fields:
+                type: object
+                description: Every validation message keyed by the request field's
+                  dotted path (`query.trail`, `targets.0.id`) or `non_field_errors`;
+                  `{}` unless `code` is `invalid`.
+                additionalProperties:
+                  type: array
+                  items:
+                    type: string
           description: The one failure that rejected the request.
     EventActor:
       type: object
@@ -4366,8 +4830,8 @@ components:
       properties:
         type:
           type: string
-          description: 'Actor kind: user, system, agent or anonymous. The relay path
-            stores whatever Ankusa relayed.'
+          description: 'Actor kind: user, system, agent or anonymous. Relayed events
+            keep the kind they arrived with.'
           maxLength: 64
         id:
           type: string
@@ -4400,8 +4864,8 @@ components:
         type:
           type: string
           minLength: 1
-          description: 'Actor kind: user, system, agent or anonymous. The relay path
-            stores whatever Ankusa relayed.'
+          description: 'Actor kind: user, system, agent or anonymous. Relayed events
+            keep the kind they arrived with.'
           maxLength: 64
         id:
           type: string
@@ -4813,20 +5277,6 @@ components:
       required:
       - id
       - type
-    FieldErrors:
-      type: object
-      description: Validation messages keyed by request field or query parameter;
-        a nested field (an export's `query`) maps to an object of the same shape.
-      additionalProperties:
-        oneOf:
-        - type: array
-          items:
-            type: string
-        - type: object
-          additionalProperties:
-            type: array
-            items:
-              type: string
     FormatEnum:
       enum:
       - csv
@@ -5726,12 +6176,13 @@ components:
       type: apiKey
       in: header
       name: Authorization
-      description: '`Authorization: Api-Key <key>`. `/api/v0/` operations take a team
-        API key; `/teams/` and `/a/{team_slug}/` operations take a user API key.'
+      description: '`Authorization: Api-Key <key>`, or `Authorization: Bearer <key>`
+        for `/api/v0/`. `/api/v0/` operations take a team API key; `/teams/` and `/a/{team_slug}/`
+        operations take a user API key.'
 servers:
 - url: https://api.santati.io
   description: Production
-- url: http://localhost:8000
+- url: http://localhost:4200
   description: Local development
 tags:
 - name: audit-events

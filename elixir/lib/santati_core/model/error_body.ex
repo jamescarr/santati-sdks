@@ -3,7 +3,7 @@
 
 defmodule SantatiCore.Model.ErrorBody do
   @moduledoc """
-  One rejection, in the shape contracts §7 reserves for event ingestion.
+  One rejection, in the shape contracts §7 reserves.
   """
 
   @derive JSON.Encoder

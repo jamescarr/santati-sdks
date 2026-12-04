@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Generated core rebuilt from the control plane's API spec 0.4.1 (was 0.3.0). No request, model or behaviour change: the spec now documents every `/api/v0/` error as the `{"error": {...}}` envelope, which the client already parsed.
+
 ## [0.3.0] - 2026-10-08
 
 ### Added
